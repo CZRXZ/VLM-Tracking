@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="900" height="448" viewBox="0 0 900 448" role="img" aria-labelledby="title description">
+  <title id="title">OPVP: one cloud selection, then local tracking</title>
+  <desc id="description">A vision-language model receives the initial numbered RGB sheet and the query. It returns region 3. Depth and subsequent frames stay local, where DINOv2 tracks the mug as ID 1. Conceptual schematic.</desc>
+  <defs>
+    <pattern id="paper" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.95" fill="#e4e5de"/>
+    </pattern>
+    <g id="mug" fill="none" stroke="#173644" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#c1e5db" d="M-38 -7 C-73 -18 -78 11 -65 24 Q-58 32 -35 30 L-34 19 C-59 24 -63 4 -54 3 Q-49 1 -38 6 Z"/>
+      <path fill="#72c3b7" d="M-42 -22 Q-42 5 -37 29 C-33 50 33 48 37 27 Q42 1 42 -22 Z"/>
+      <path fill="#a8ded2" d="M-37 -14 Q-36 18 -31 30 Q-27 36 -19 36 L-22 -8 Z" stroke="none"/>
+      <path fill="#3c988f" d="M22 -5 Q24 23 16 38 Q32 36 35 27 Q40 1 39 -11 Z" stroke="none"/>
+      <path fill="#e5f6ef" d="M-42 -22 C-44 -46 41 -50 42 -22 C43 2 -41 6 -42 -22 Z"/>
+      <path fill="#8ccfc3" stroke="#22675f" stroke-width="2.1" d="M-35 -21 C-36 -39 34 -41 35 -22 C36 -5 -33 -4 -35 -21 Z"/>
+      <path stroke="#2d8176" stroke-width="2" d="M-31 -24 C-20 -34 20 -35 29 -25 M24 21 L29 14 M24 27 L29 21 M22 33 L28 27"/>
+      <path stroke="#e2faf2" stroke-width="3.5" d="M-30 4 Q-30 12 -28 20"/>
+    </g>
+  </defs>
+  <rect width="900" height="448" rx="19" fill="#fbfaf5"/>
+  <rect width="900" height="448" rx="19" fill="url(#paper)"/>
+  <g fill="none" stroke="#183545" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+    <!-- The only outbound image is the initial RGB candidate sheet. -->
+    <g id="cloud">
+      <path d="M364 161 C326 164 306 130 322 100 Q330 82 345 79 C343 50 373 29 404 42 C432 -4 513 13 516 63 C547 50 571 77 567 100 C603 120 582 166 543 162 Q447 165 364 161 Z" fill="#e1eee8" stroke="none" transform="translate(2 6)"/>
+      <path d="M363 161 C323 160 308 127 322 100 Q331 81 345 79 C343 48 373 29 404 42 C432 -4 512 13 516 63 C548 50 571 77 567 100 C603 120 582 166 543 162 Q447 164 363 161 Z" fill="#fffef9"/>
+      <path stroke="#63848a" stroke-width="1.65" d="M361 65 Q367 46 391 47 M416 41 Q440 15 478 29 M570 113 Q587 137 560 151 M339 135 l8 10 m-12 -5 l8 9"/>
+      <path stroke="#abdcd0" stroke-width="9" d="M375 142 Q441 138 524 142"/>
+    </g>
+    <g id="selection-flow">
+      <path d="M182 176 C194 132 247 112 301 114 M282 103 L303 114 L282 124"/>
+      <path d="M599 112 C662 111 701 130 718 166 M700 155 L719 168 L722 148"/>
+      <path d="M199 151 Q229 124 260 121 M637 119 Q665 123 682 135" stroke="#73858a" stroke-width="1.5"/>
+    </g>
+    <!-- Numbered RGB candidates. -->
+    <g id="candidate-sheet">
+      <path d="M40 202 L261 193 L265 360 L49 372 Z" fill="#d9e5df" stroke="none"/>
+      <path d="M34 201 Q126 195 251 192 L258 356 Q162 357 41 365 Q39 281 34 201 Z" fill="#fffef9"/>
+      <path d="M42 206 L244 198 M47 356 L251 347 M248 215 L251 291" stroke-width="1.3" stroke="#8a9ca0"/>
+      <g transform="rotate(9 162 240)">
+        <path d="M78 218 L222 216 L225 249 L76 251 Z" fill="#e9efec" stroke-width="2.7"/>
+        <path d="M81 229 H218 M81 238 H219 M96 221 v25 M111 221 v17 M127 221 v17 M143 221 v17 M162 221 v17 M180 221 v17 M196 220 v26 M210 220 v26" stroke-width="1.75" stroke="#72868b"/>
+      </g>
+      <path d="M83 325 Q118 335 196 330 M93 331 Q144 338 175 334" stroke-width="3" stroke="#c4d5cf"/>
+      <use xlink:href="#mug" transform="translate(137 291) rotate(-3) scale(.97)"/>
+      <g stroke-width="2.7" fill="#fffef9">
+        <path d="M53 231 C53 210 84 210 84 230 C85 251 54 253 53 231 Z"/>
+        <path d="M200 227 C201 208 233 207 232 228 C231 249 199 247 200 227 Z"/>
+        <path d="M187 292 C185 266 226 266 226 291 C227 318 188 319 187 292 Z" fill="#135f58" stroke="#135f58"/>
+      </g>
+    </g>
+    <!-- DINOv2 runs on a local RGB-D sequence. -->
+    <g id="local-tracker">
+      <path d="M661 206 L869 196 L873 343 L667 352 Z" fill="#dfece6" stroke="none"/>
+      <path d="M665 181 Q758 186 866 189 L862 335 Q805 331 661 327 Z" fill="#d5e9e1"/>
+      <path d="M652 195 Q788 191 852 195 L852 344 L648 348 Z" fill="#e9f2ec"/>
+      <path d="M635 208 Q733 205 837 209 Q834 289 837 360 Q763 358 634 361 Q638 264 635 208 Z" fill="#fffef9"/>
+      <path d="M640 216 L725 214 M828 216 L829 308 M649 355 L820 353" stroke-width="1.4" stroke="#8a9ca0"/>
+      <path d="M666 330 Q702 336 771 331 M681 335 Q714 340 749 336" stroke="#ccdad4" stroke-width="3.5"/>
+      <use xlink:href="#mug" transform="translate(726 287) rotate(-2) scale(.96)"/>
+      <g stroke="#116c61" stroke-width="4.3">
+        <path d="M656 264 L656 237 L680 236 M656 316 L655 338 L678 338 M759 339 L781 338 L782 317"/>
+      </g>
+      <path d="M753 220 Q787 218 819 220 L819 252 L753 253 Z" fill="#135f58" stroke="#135f58" stroke-width="2.8"/>
+    </g>
+    <!-- Data flow wholly within the local process. -->
+    <g id="local-flow" stroke="#15695e">
+      <path d="M285 290 C382 292 521 286 611 290 M591 279 L612 290 L590 301" stroke-width="4.5"/>
+      <path d="M318 297 Q376 295 436 296 M547 296 L576 297" stroke-width="1.5"/>
+    </g>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle" fill="#183545">
+    <g font-size="30" font-weight="700">
+      <text x="166" y="61">RGB collage</text>
+      <text x="166" y="96">+ query</text>
+      <text x="450" y="101" font-size="33">Cloud VLM</text>
+      <text x="450" y="136" font-size="28">One request</text>
+      <text x="731" y="82">Region 3</text>
+      <text x="149" y="414">Candidates</text>
+      <text x="748" y="414">DINOv2 tracker</text>
+    </g>
+    <g fill="#145b54" font-size="30" font-weight="700">
+      <text x="450" y="263">Depth + later frames</text>
+      <text x="450" y="338">stay local</text>
+    </g>
+    <g font-size="22" font-weight="700">
+      <text x="69" y="239">1</text>
+      <text x="216" y="236">2</text>
+      <text x="207" y="302" font-size="28" fill="#fffef9">3</text>
+      <text x="786" y="245" font-size="25" fill="#fffef9">ID 1</text>
+    </g>
+  </g>
+</svg>

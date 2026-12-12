@@ -26,6 +26,10 @@ For the same experiment, we sent the vision-language model the numbered scene an
 
 Each confirmed observation includes a track ID, a 2D box and, when depth is valid, a 3D surface point in camera coordinates.
 
+![Conceptual schematic: the cloud VLM selects region 3. The local tracker uses DINOv2 features to follow the mug under track ID 1.](docs/assets/opvp-pipeline.svg)
+
+*Conceptual schematic. Only the initial RGB collage and query go to the cloud. Depth and subsequent frames stay local.*
+
 ## Replay RGB-D locally
 
 Use **Python 3.10+** and the official [DINOv2 ViT-S/14 checkpoint](https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth). Save the checkpoint in the cloned repository directory before running `replay`. The example uses a first-frame mask and runs on CPU without an API key.

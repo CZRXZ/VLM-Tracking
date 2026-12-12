@@ -26,6 +26,10 @@ VLM-Tracking 是我们从 OPVP 中独立开源的**感知模块**。用一句话
 
 每次确认目标后，OPVP 输出跟踪 ID 和二维边界框。深度有效时，还会输出相机坐标系下的三维表面点。
 
+![原理示意：云端 VLM 选中候选区域 3，本地跟踪器利用 DINOv2 特征跟踪这只杯子，轨迹 ID 为 1。](docs/assets/opvp-pipeline.svg)
+
+*原理示意：云端 VLM 只接收首帧 RGB 候选拼图和指令，深度数据和后续帧始终留在本地。*
+
 ## 本地回放
 
 准备 **Python 3.10+** 和官方 [DINOv2 ViT-S/14 权重](https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth)。在运行 `replay` 前，把权重文件放到克隆后的仓库根目录。示例用首帧掩膜指定目标，可直接在 CPU 上运行，无需 API 密钥。
