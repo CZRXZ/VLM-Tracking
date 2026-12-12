@@ -1,0 +1,20 @@
+{
+  "tracker": {
+    "floor": 0.7,
+    "margin": 0.015,
+    "proposal_floor": 0.46,
+    "local_floor": 0.55,
+    "use_local": true,
+    "recent": true,
+    "anchor_budget": 4,
+    "patch_budget": 16,
+    "write_floor": 0.75,
+    "write_margin": 0.05,
+    "diversity": 0.92,
+    "discount_per_second": 0.0,
+    "area_penalty": 0.055,
+    "lcc": true,
+    "lcc_write_alpha": 0.007751937984496124,
+    "lcc_identity_guard": true
+  }
+}

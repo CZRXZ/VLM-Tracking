@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vlm-tracking"
+version = "0.1.0a2"
+description = "Real-time open-vocabulary object tracking from natural-language instructions"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26,<3",
+    "scipy>=1.11,<2",
+    "Pillow>=10,<13",
+    "opencv-python-headless>=4.10,<5",
+    "torch>=2.6,<3",
+    "timm==1.0.15",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Programming Language :: Python :: 3",
+]
+
+[project.optional-dependencies]
+realsense = ["pyrealsense2>=2.55,<3"]
+test = ["pytest>=8,<9"]
+
+[project.scripts]
+vlm-tracking = "vlm_tracking.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+vlm_tracking = ["data/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
