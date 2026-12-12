@@ -1,38 +1,44 @@
-# VLM-Tracking
+# VLM-Tracking｜开放语义目标的实时跟踪
 
-**OPVP · 开放语义目标的实时跟踪**
+**用一句话选中目标。接下来，跟住同一个物体。**
 
-[English](README.md) · [快速体验](#本地回放) · [输入输出格式](docs/data-format.md)
-
-> 找到桌上的马克杯。
-
-VLM-Tracking 是我们从 OPVP 中独立开源的**感知模块**。用一句话指定目标，视觉语言模型只在开始时指认一次。随后，本地 DINOv2 在 RGB-D 序列中逐帧跟踪同一物体，无需持续上传视频。
+[English](README.md) · [在本地跑通示例，无需 API 密钥](#本地回放) · [接入自己的 RGB-D 数据](docs/quickstart_CN.md#换成自己的录制)
 
 ## 遮挡后找回同一只杯子
 
-| 第 0 帧 · ID 1 | 第 12 帧 · 完全遮挡 | 第 26 帧 · ID 1 |
+> 找到桌上的马克杯。
+
+| 第 0 帧 · 画面中央 | 第 12 帧 · 完全遮挡 | 第 26 帧 · 移到左上方 |
 | :---: | :---: | :---: |
-| ![MuJoCo 仿真中，OPVP 框出画面中央的青绿色马克杯](docs/assets/opvp-000.png) | ![遮挡物完全挡住马克杯，OPVP 停止输出目标框](docs/assets/opvp-012.png) | ![马克杯在画面左侧重现，OPVP 恢复跟踪 ID 1](docs/assets/opvp-026.png) |
+| ![画面中央的青绿色马克杯被框出，轨迹 ID 为 1](docs/assets/opvp-000.png) | ![马克杯被遮住，画面中不再显示目标框](docs/assets/opvp-012.png) | ![马克杯在左上方重新出现，轨迹 ID 仍为 1](docs/assets/opvp-026.png) |
 
-我们在 MuJoCo 中模拟了一个场景：马克杯被完全挡住，随后在遮挡物后方换了位置。遮挡期间，OPVP 暂停输出目标框。到第 26 帧，它已在画面左上方找回这只杯子，跟踪 ID 仍为 **1**。
+*原版 OPVP 的 MuJoCo 仿真实验。杯子在完全遮挡期间被移到了左上方。遮挡期间，跟踪器停止输出目标框；到第 26 帧，它已在新位置找回这只杯子，轨迹 ID 仍为 1。*
 
-## 一句话选中目标
+VLM-Tracking 是从 OPVP 中独立出来的感知模块。你可以用自然语言描述桌上的一个物体，不必先从固定类别表里选一个标签。云端视觉语言模型（VLM）负责指认目标，之后由本地 DINOv2 逐帧跟踪。深度数据和后续视频帧留在本地。
 
-同组实验中，我们把编号全景和五张候选区域特写拼成下图，交给视觉语言模型。模型选中了 **3 号区域** 的青绿色马克杯。这个编号用来选取初始掩膜，本地跟踪器为它分配的轨迹 ID 是 **1**。
+## 为什么选中的是 3 号，跟踪的却是 ID 1？
+
+下图来自同一组实验。上半部分保留了物体之间的位置关系，下半部分把五个候选区域分别放大。模型根据指令选中了 **3 号区域**，也就是那只青绿色马克杯。
 
 <p align="center">
-  <img src="docs/assets/opvp-candidates.jpg" width="480" alt="OPVP 的 MuJoCo 仿真候选图，五个区域中 3 号是青绿色马克杯">
+  <img src="docs/assets/opvp-candidates.jpg" width="480" alt="同组 MuJoCo 实验的候选拼图。上方是编号全景，下方是五张局部特写，3 号为马克杯。">
 </p>
 
-每次确认目标后，OPVP 输出跟踪 ID 和二维边界框。深度有效时，还会输出相机坐标系下的三维表面点。
+**区域编号只对应这一帧，轨迹 ID 则贯穿这次跟踪。** 本地程序取出 3 号区域在首帧中的掩膜，用它建立轨迹 1。杯子换了位置，程序也不需要再问云端「哪一个是杯子」。
 
-![原理示意：云端 VLM 选中候选区域 3，本地跟踪器利用 DINOv2 特征跟踪这只杯子，轨迹 ID 为 1。](docs/assets/opvp-pipeline.svg)
+### 从一句指令到逐帧坐标
 
-*原理示意：云端 VLM 只接收首帧 RGB 候选拼图和指令，深度数据和后续帧始终留在本地。*
+![原理示意：云端 VLM 选中 3 号区域，本地跟踪器用 DINOv2 特征持续跟踪这只杯子，轨迹 ID 为 1。](docs/assets/opvp-pipeline-zh.svg)
+
+1. **在桌面上分出候选。** 本地程序用对齐的彩色图和深度图估计桌面，分出物体轮廓，再把编号全景和候选特写拼成一张 RGB 图。
+2. **让云端选一次。** 只有明确启用云端指认，程序才会发送这张拼图和指令。模型可以选中一个区域、请求澄清，或回答没找到。只有通过校验的唯一选择才会启动跟踪。
+3. **在本地核对身份。** 跟踪器将当前候选的 DINOv2 特征与已保存的外观特征比对，再用首帧中的颜色、轮廓和可用纹理复核。未确认的观测不会写入记忆，也不会被当成当前位置输出。
 
 ## 本地回放
 
-准备 **Python 3.10+** 和官方 [DINOv2 ViT-S/14 权重](https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth)。在运行 `replay` 前，把权重文件放到克隆后的仓库根目录。示例用首帧掩膜指定目标，可直接在 CPU 上运行，无需 API 密钥。
+用一段 **8 帧合成序列** 检查本地跟踪。这段序列由命令生成，目标是红色物体，**与上面的马克杯仿真不同**。程序直接读取首帧掩膜，不调用云端，不需要相机或 GPU。
+
+准备 Python 3.10+。以下命令使用 Bash；Windows 用户可直接使用 [PowerShell 步骤](docs/quickstart_CN.md#windows-powershell)。
 
 ```bash
 git clone https://github.com/CZRXZ/VLM-Tracking.git
@@ -40,15 +46,43 @@ cd VLM-Tracking
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
+```
+
+把官方 [DINOv2 ViT-S/14 权重](https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth) 保存到仓库根目录，保留原文件名。首次运行时，以下示例目录和输出文件应当还不存在。
+
+```bash
 vlm-tracking make-example example
 vlm-tracking replay example/observations.npz \
   --initial-mask example/initial_mask.npz \
   --weights ./dinov2_vits14_pretrain.pth --device cpu \
   --output tracks.jsonl --overlays overlays
+python scripts/check_synthetic_identity.py tracks.jsonl
 ```
 
-`make-example` 在本地生成一段与上图仿真实验不同的示例序列。回放后，打开 `tracks.jsonl` 查看逐帧状态和坐标，或在 `overlays/` 查看标注画面。
+### 先看第 4 帧和第 5 帧
 
-换成[自己的 RGB-D 序列](docs/data-format.md#offline-rgb-d)时，可以提供首帧掩膜，也可以[用自然语言指定目标](docs/quickstart.md#connect-a-vision-model)。启用 `--allow-cloud-frame` 后，程序只向配置的服务商发送初始 RGB 候选图和指令。
+打开 `overlays/000004.png` 和 `overlays/000005.png`。第 4 帧里红色物体已经回来了，为什么还没有绿色掩膜？跟踪器在失锁后需要连续两次观察到相互吻合的候选，才会恢复位置输出。
 
-[回放指南](docs/quickstart.md) · [身份复核机制](docs/identity-policy.md) · [Apache-2.0](LICENSE) · [场景素材署名](THIRD_PARTY_NOTICES.md#simulation-images)
+下面节选自这段回放的 `tracks.jsonl`，只保留关键字段，三维坐标四舍五入到毫米。
+
+```jsonl
+{"frame_id":4,"target":{"track_id":1,"state":"lost","reason":"identity_recovery_pending","roi_xyxy":null,"point_camera_m":null}}
+{"frame_id":5,"target":{"track_id":1,"state":"tracked","event":"reacquired","roi_xyxy":[80,58,144,114],"point_camera_m":[-0.046,-0.029,0.630]}}
+```
+
+- **现在能不能用这个位置？** 先看 `state`。`lost` 时即使保留了原 ID，也没有可用的框和三维点。`reacquired` 是恢复跟踪时发生的事件。
+- **坐标表示什么？** `roi_xyxy` 是像素框；深度有效时，`point_camera_m` 是相机坐标系下估计的可见表面点，单位为米。它不代表物体中心或完整位姿。
+
+## 改用一句话指定目标
+
+打开[视觉模型接入指南](docs/quickstart_CN.md#接入视觉模型)，按需复制含服务商配置和密钥输入的完整命令。下面只展示回放部分：沿用合成序列，把 `--initial-mask` 换成 `--query` 和 `--allow-cloud-frame` 即可：
+
+```bash
+vlm-tracking replay example/observations.npz \
+  --query '跟踪红色物体' --allow-cloud-frame \
+  --weights ./dinov2_vits14_pretrain.pth --device cpu
+```
+
+这次会把首帧 RGB 候选拼图和指令发给你选择的服务商，可能产生费用。之后的跟踪不再调用 VLM。换成[自己的录制](docs/quickstart_CN.md#换成自己的录制)时，确保首帧中目标可见、桌面清晰，彩色图和深度图已对齐。
+
+[入门指南](docs/quickstart_CN.md) · [输入与输出格式](docs/data-format.md) · [身份复核机制](docs/identity-policy.md) · [Apache-2.0](LICENSE) · [场景素材署名](THIRD_PARTY_NOTICES.md#simulation-images)
