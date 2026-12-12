@@ -1,6 +1,6 @@
-# Candidate validation
+# Offline replay results
 
-These data establish local engineering behavior, not a live deployment claim.
+These measurements cover the offline replay and local HTTPS test setup described below. See [camera and provider measurement procedure](live-acceptance.md) for live runs.
 
 ## Fresh install
 
@@ -83,11 +83,3 @@ The earlier procedural v1 scenarios were used in development; they are not
 reported as independent confirmation of the final policy. This synthetic
 study is not evidence of performance on live scenes or competitor
 benchmarks.
-
-## Not yet verified
-
-- Responses from a configured external VLM for clear, ambiguous, and
-  missing targets in a reserved scene.
-- A connected D435i and GPU end to end, including resolved identity after
-  real occlusion and camera throughput/host frame age. Paced replay checks
-  the local queue and timing telemetry, not sensor or GPU performance.

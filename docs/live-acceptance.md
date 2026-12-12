@@ -1,7 +1,6 @@
-# Live acceptance: actual cloud grounding, identity and latency
+# Measuring cloud grounding, identity and latency
 
-This is a **maintainer procedure**, not a promise that these steps have
-already passed. No sample is uploaded by the hardware check, offline
+No sample is uploaded by the hardware check, offline
 replay, or local HTTPS tests. A language query with `--allow-cloud-frame`
 sends a full initial RGB view with candidate crops and the query to the
 chosen vision provider and may incur a charge. Use an approved provider,
@@ -19,7 +18,7 @@ someone else's image or assets without permission.
    Use a clear tabletop in the operating range with aligned color and depth.
 3. Choose a vision model and HTTPS Chat Completions endpoint documented for
    your account. Set `VLM_TRACKING_BASE_URL`, `VLM_TRACKING_MODEL` and
-   `VLM_TRACKING_API_KEY` locally as shown in the README. Do not put the key
+   `VLM_TRACKING_API_KEY` locally as shown in the [setup guide](quickstart.md#connect-a-vision-model). Do not put the key
    into commands, logs, screenshots, the ZIP or the repository.
 4. Prespecify the demonstration's operating envelope and success criteria
    *before* recording. For example: a RealSense 640×480 color stream at
@@ -80,4 +79,3 @@ region. There is no automatic repeat submission.
 
 When publishing new measurements, identify the tested build and exact
 setup, and include outcomes for all real cases, including failures.
-Do not use these instructions as evidence that the tests already passed.

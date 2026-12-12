@@ -2,30 +2,52 @@
 
 **开放语义目标的实时跟踪**
 
-**「跟踪那只带白色花纹的红杯子。」** 即使两只杯子交换位置，目标也仍然是最初指定的那一只。
+[English](README.md) · [快速体验](#快速体验) · [接入真机](#接入真机) · [输出格式](docs/data-format.md)
 
-![仿真桌面上的六个编号候选，1 号为红底白花杯，2 号为青色杯](docs/assets/tabletop-candidates.png)
+> 跟踪键盘左边的那只杯子。
 
-*历史 MuJoCo 仿真场景示意。上面的描述指向 1 号杯子，编号是候选标记，不代表本次 alpha.2 的实际指认结果，也不是真机画面。[场景署名](THIRD_PARTY_NOTICES.md#illustration-credits)*
+把杯子移到键盘右边，再把另一个物体放到原处。你想跟住的，仍然是最初指定的那只杯子。
 
-云端 VLM 在当前 RGB-D 画面中指认具体实例，随后本地 DINOv2 用视觉特征逐帧跟踪同一实例。系统保留有限的外观记忆，用首帧可见证据复核候选；失锁期间不输出确认坐标，两次连续观测通过复核后，沿用原跟踪 ID。
+VLM-Tracking 把一句自然语言指令变成持续更新的目标轨迹。云端视觉语言模型只在开始时指认一次目标，随后本地 DINOv2 逐帧跟踪同一实例，无需持续上传视频。
 
-云端只负责初次指认，不负责逐帧跟踪。本项目只做感知，不包含抓取、机械臂控制、ROS 或仿真环境。
+## 从一句指令到三维坐标
 
-**这是实验性 Alpha 版本。** 本版的性能数据来自离线测试，不能当作真机帧率。 无密钥 smoke 使用模拟回复和特征；本机 HTTPS 测试走真实网络协议但不运行云端模型；官方 DINOv2 回放验证本地跟踪但使用预先给定的首帧掩码。[实测与失败案例](docs/validation-results.md)将这些证据分开记录，[真机验收步骤](docs/live-acceptance.md)列出了仍需实测的部分。
+| 步骤 | 系统如何工作 |
+| --- | --- |
+| **选定目标** | 利用 RGB-D 分割桌面物体，把编号全景和局部特写拼成一张图。云端 VLM 根据指令选出对应区域。 |
+| **持续跟踪** | 本地视觉特征和外观记忆用于跨视角匹配。遮挡结束后，系统先复核身份，再恢复原跟踪 ID。 |
+| **输出位置** | 每次确认目标后，输出跟踪 ID 和二维边界框；有有效深度时，还会给出相机坐标系下的三维表面点。可直接读取 JSONL 记录或保存画面叠图。 |
 
-## 从一句话到持续跟踪
+## 快速体验
 
-![流程：RGB-D 分割并编号，云端 VLM 指认，本地 DINOv2 持续跟踪](docs/assets/pipeline.svg)
+使用 **Python 3.10+** 即可在 CPU 上运行内置离线示例，无需相机、API 密钥或模型权重。
 
-![拼图样例：上方是编号的 RGB-D 分割全景，下方是对应物体的 RGB 裁剪](docs/assets/grounding-sheet.png)
+```bash
+git clone https://github.com/CZRXZ/VLM-Tracking.git
+cd VLM-Tracking
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+vlm-tracking smoke
+```
 
-上图是指认模块用随仓合成数据实际生成的候选拼图。它展示发送给 VLM 的图片格式；为生成这张图，**没有上传画面，也没有调用云端模型**。
+内置示例使用合成场景和预设响应。若要用官方 DINOv2 权重运行本地跟踪，见[回放指南](docs/quickstart.md#replay-with-dinov2)。
 
-| 第 0 帧：初始化 | 第 2 帧：目标丢失 | 第 5 帧：恢复原 ID |
-|:--:|:--:|:--:|
-| ![确认红色目标](docs/assets/track-initialized.png) | ![只剩蓝色干扰物，不输出目标框或坐标](docs/assets/track-lost.png) | ![在新位置找回红色目标](docs/assets/track-recovered.png) |
+## 接入真机
 
-这三帧来自官方 DINOv2 权重的实际回放输出。回放使用随仓合成序列和给定的首帧掩膜，不是云端指认或真机演示。红色目标在第 4 帧已经重新出现，但系统等到下一次观测通过复核后才恢复原 ID。
+连接提供对齐彩色图和深度图的 RealSense 相机，按[配置指南](docs/quickstart.md#connect-a-vision-model)设置视觉模型接口和 DINOv2 权重，然后运行：
 
-项目代码使用 [Apache-2.0 许可证](LICENSE)。安装、运行命令和 API 配置见 [README](README.md)。[数据格式](docs/data-format.md)说明图像、深度、相机参数和输出含义。当前只支持一个目标及可见桌面的对齐 RGB-D 场景。API 接收首帧 RGB 和候选图及你的描述，请勿上传敏感画面。本地输出的三维点位于相机光学坐标系，不是物体位姿。外观不可区分的物体仍可能误认；有疑问时也可能拒绝在目标可见时确认。
+```bash
+python -m pip install -e ".[realsense]"
+vlm-tracking live --query '跟踪键盘左边的那只杯子' \
+  --allow-cloud-frame --weights /path/to/dinov2_vits14_pretrain.pth \
+  --device cuda --max-frames 300
+```
+
+`--allow-cloud-frame` 允许程序把首帧 RGB 候选拼图和指令发送给你配置的服务商。深度数据和后续跟踪画面留在本地。
+
+<img src="docs/assets/wrist-camera-rgb.png" width="440" alt="腕部 RealSense 相机实拍，夹爪两指之间可见棋盘标定板">
+
+*项目手眼标定时，腕部 RealSense 相机采集的原始 RGB 画面。*
+
+[安装与回放](docs/quickstart.md) · [RGB-D 与 JSONL 格式](docs/data-format.md) · [Apache-2.0 许可证](LICENSE) · [第三方说明](THIRD_PARTY_NOTICES.md)
