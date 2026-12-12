@@ -2,7 +2,7 @@
 
 **Describe it once. Track the same object as it moves.**
 
-[中文说明](README_CN.md) · [Replay the mug without an API key](#replay-rgb-d-locally) · [Use your own RGB-D recording](docs/quickstart.md#use-your-own-recording)
+[中文说明](README_CN.md) · [Replay the mug without an API key](#replay-rgb-d-locally) · [Use your own RGB-D recording](docs/quickstart.md#use-your-own-recording) · [Results](docs/experiments/results.md)
 
 ## The same mug after occlusion
 
@@ -82,5 +82,15 @@ vlm-tracking replay mug/observations.npz \
 ```
 
 This sends the initial RGB candidate sheet and your query to your chosen provider, which may charge for the request. Tracking makes no further VLM calls. For [your own recording](docs/quickstart.md#use-your-own-recording), start with a visible target, a clear tabletop, and aligned RGB and depth.
+
+## What helps after occlusion?
+
+In our archived OPVP v2 wrist-view study, the full tracker recovered the target in **26 of 27** reappearance events. Freezing memory writes brought that count to **23 of 27**. The paired comparison on the left used a separate set of scenes and methods with different sensor inputs.
+
+| [Paired comparison · 18 sequences](docs/experiments/results.md#paired-comparison) | [Component ablation · 36 sequences](docs/experiments/results.md#component-ablation) |
+| :---: | :---: |
+| [![OPVP and SAM 2.1 across three simulated scene changes](docs/experiments/figures/comparison.png)](docs/experiments/results.md#paired-comparison) | [![Six OPVP configurations and a 2D reference compared on visibility, false locks and recovery](docs/experiments/figures/ablation.png)](docs/experiments/results.md#component-ablation) |
+
+[MuJoCo results, scoring rules and MATLAB plots](docs/experiments/results.md)
 
 [Quick start](docs/quickstart.md) · [Eight-frame check](docs/quickstart.md#eight-frame-check) · [Input and output](docs/data-format.md) · [Identity checks](docs/identity-policy.md) · [Apache-2.0](LICENSE) · [Scene credits](THIRD_PARTY_NOTICES.md#simulation-images)

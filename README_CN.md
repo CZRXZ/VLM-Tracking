@@ -2,7 +2,7 @@
 
 **用一句话选中目标。接下来，跟住同一个物体。**
 
-[English](README.md) · [重放马克杯序列，无需 API 密钥](#本地回放) · [接入自己的 RGB-D 数据](docs/quickstart_CN.md#换成自己的录制)
+[English](README.md) · [重放马克杯序列，无需 API 密钥](#本地回放) · [接入自己的 RGB-D 数据](docs/quickstart_CN.md#换成自己的录制) · [实验结果](docs/experiments/results_CN.md)
 
 ## 遮挡后找回同一只杯子
 
@@ -82,5 +82,15 @@ vlm-tracking replay mug/observations.npz \
 ```
 
 这次会把首帧 RGB 候选拼图和指令发给你选择的服务商，可能产生费用。之后的跟踪不再调用 VLM。换成[自己的录制](docs/quickstart_CN.md#换成自己的录制)时，确保首帧中目标可见、桌面清晰，彩色图和深度图已对齐。
+
+## 遮挡之后，记忆有多大作用？
+
+在原版 OPVP v2 的腕部视角仿真实验中，目标重现 27 次，完整配置成功恢复了 **26 次**。冻结记忆写入后，成功恢复了 **23 次**。左图来自另一组配对实验，各方法所用的传感器输入不同。
+
+| [方法对比 · 18 条序列](docs/experiments/results_CN.md#方法对比) | [组件消融 · 36 条序列](docs/experiments/results_CN.md#组件消融) |
+| :---: | :---: |
+| [![三种仿真场景变化下 OPVP 与 SAM 2.1 的跟踪结果](docs/experiments/figures/comparison-zh.png)](docs/experiments/results_CN.md#方法对比) | [![七种配置的可见帧正确率、遮挡误确认与恢复次数](docs/experiments/figures/ablation-zh.png)](docs/experiments/results_CN.md#组件消融) |
+
+[查看 MuJoCo 实验结果、计分规则与 MATLAB 绘图脚本](docs/experiments/results_CN.md)
 
 [入门指南](docs/quickstart_CN.md) · [8 帧自检](docs/quickstart_CN.md#八帧自检) · [输入与输出格式](docs/data-format.md) · [身份复核机制](docs/identity-policy.md) · [Apache-2.0](LICENSE) · [场景素材署名](THIRD_PARTY_NOTICES.md#simulation-images)

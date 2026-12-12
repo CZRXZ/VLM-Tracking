@@ -1,0 +1,13 @@
+condition,method,paired_scenes,visible_correct,eligible_frames,distractor_locks,event_frames
+out_of_view,opvp_v2,6,119,128,33,72
+out_of_view,opvp_v2_fov_gate,6,119,128,0,72
+out_of_view,sam21_small,6,128,128,24,72
+out_of_view,sam21_3d_filter,6,128,128,0,72
+pan_occlusion,opvp_v2,6,144,146,0,66
+pan_occlusion,opvp_v2_fov_gate,6,144,146,0,66
+pan_occlusion,sam21_small,6,144,146,66,66
+pan_occlusion,sam21_3d_filter,6,144,146,0,66
+in_place_swap,opvp_v2,6,66,96,0,144
+in_place_swap,opvp_v2_fov_gate,6,66,96,0,144
+in_place_swap,sam21_small,6,95,96,75,144
+in_place_swap,sam21_3d_filter,6,72,96,24,144

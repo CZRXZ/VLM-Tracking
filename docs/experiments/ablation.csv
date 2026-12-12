@@ -1,0 +1,8 @@
+variant,visible_correct,visible_frames,wrong_twin_frames,occluded_false,occluded_frames,recovered,recovery_events
+full,907,962,0,0,324,26,27
+no_occupancy_gate,890,962,112,90,324,25,27
+frozen_memory,859,962,0,0,324,23,27
+no_lcc_or_bank,893,962,0,0,324,26,27
+no_chroma_or_size_terms,907,962,0,0,324,26,27
+no_depth_normalization,906,962,0,0,324,26,27
+dino_nn_2d,883,962,111,96,324,25,27
