@@ -28,6 +28,34 @@ py -3.12 -m venv .venv
 
 Save the [DINOv2 ViT-S/14 checkpoint](https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth) next to `pyproject.toml` under its original filename. The CLI verifies the SHA-256 digest.
 
+Download the [36-frame MuJoCo mug sequence](https://github.com/CZRXZ/VLM-Tracking/releases/download/v0.1.0-alpha.2/opvp-mug-rgbd-36.zip) (48.5 MiB). Extract it to `mug/` so that `mug/observations.npz` and `mug/initial_mask.npz` are present. Use new output paths for each run.
+
+```powershell
+.\.venv\Scripts\vlm-tracking.exe replay mug/observations.npz `
+  --initial-mask mug/initial_mask.npz `
+  --weights ./dinov2_vits14_pretrain.pth --device cpu `
+  --output mug-tracks.jsonl --overlays mug-overlays
+```
+
+Inspect `mug-tracks.jsonl` and `mug-overlays/000026.png`. The mask initializes the local tracker without a cloud request. In the alpha.2 replay, local segmentation found five candidates and the third mask matched the saved mask pixel for pixel. The original OPVP study and this replay use the same input but have different overlays and may confirm a match at different times. Scene credits and licenses are in the ZIP. Its SHA-256 is `b298ab626090d8d6e1d13853bf40d4f55699b4a76b36c9e4f3fe8bbc813b4179`.
+
+## Eight-frame check
+
+For a standalone installation check without downloading the mug recording, generate the red-object sequence. This is a separate synthetic fixture, not a subset of the mug sequence. It uses the same weights.
+
+**Bash**
+
+```bash
+vlm-tracking make-example example
+vlm-tracking replay example/observations.npz \
+  --initial-mask example/initial_mask.npz \
+  --weights ./dinov2_vits14_pretrain.pth --device cpu \
+  --output tracks.jsonl --overlays overlays
+python scripts/check_synthetic_identity.py tracks.jsonl
+```
+
+**Windows PowerShell**
+
 ```powershell
 .\.venv\Scripts\vlm-tracking.exe make-example example
 .\.venv\Scripts\vlm-tracking.exe replay example/observations.npz `
@@ -49,7 +77,7 @@ To run again, reuse `example/observations.npz` and choose new paths for `--outpu
 
 ## Connect a vision model
 
-Generate `example/` first. Choose a provider that accepts images through the Chat Completions API. Replace the HTTPS base URL (ending in `/v1`) and the model name below. For Qwen, check the [vision models and endpoints available in your region](https://help.aliyun.com/zh/model-studio/qwen-vl-compatible-with-openai).
+Extract the mug recording first. Choose a provider that accepts images through the Chat Completions API. Replace the HTTPS base URL (ending in `/v1`) and the model name below. For Qwen, check the [vision models and endpoints available in your region](https://help.aliyun.com/zh/model-studio/qwen-vl-compatible-with-openai).
 
 **Review the whole first frame before sending it.** The provider sees the numbered overview and crops, including background outside the target. Use only material you can share. The provider may charge for each request. Do not paste credentials into command arguments or commit them. The examples prompt for the key and remove the newly entered key from the environment when done.
 
@@ -61,8 +89,8 @@ Generate `example/` first. Choose a provider that accepts images through the Cha
   export VLM_TRACKING_MODEL='YOUR-VISION-MODEL'
   read -rsp 'VLM API key: ' VLM_TRACKING_API_KEY; echo
   export VLM_TRACKING_API_KEY
-  vlm-tracking replay example/observations.npz \
-    --query 'Track the red object' --allow-cloud-frame \
+  vlm-tracking replay mug/observations.npz \
+    --query 'Find the mug on the table.' --allow-cloud-frame \
     --weights ./dinov2_vits14_pretrain.pth --device cpu
 )
 ```
@@ -76,8 +104,8 @@ try {
   $env:VLM_TRACKING_BASE_URL = 'https://YOUR-PROVIDER/compatible-mode/v1'
   $env:VLM_TRACKING_MODEL = 'YOUR-VISION-MODEL'
   $env:VLM_TRACKING_API_KEY = [System.Net.NetworkCredential]::new('', $key).Password
-  .\.venv\Scripts\vlm-tracking.exe replay example/observations.npz `
-    --query 'Track the red object' --allow-cloud-frame `
+  .\.venv\Scripts\vlm-tracking.exe replay mug/observations.npz `
+    --query 'Find the mug on the table.' --allow-cloud-frame `
     --weights ./dinov2_vits14_pretrain.pth --device cpu
 } finally {
   $env:VLM_TRACKING_API_KEY = $oldKey
@@ -88,7 +116,7 @@ try {
 }
 ```
 
-Read the `grounding` record first. Only `selected` starts a track. For `clarify`, add a detail such as `--clarification 'the one near the left edge'` on your next run. For `not_found`, check that the object is visible in the first frame. Rerunning the query makes a new request. Tracking itself makes no further VLM calls.
+Read the `grounding` record first. Only `selected` starts a track. For `clarify`, add a detail such as `--clarification 'the teal one in front of the keyboard'` on your next run. For `not_found`, check that the object is visible in the first frame. Rerunning the query makes a new request. Tracking itself makes no further VLM calls.
 
 ## Use your own recording
 

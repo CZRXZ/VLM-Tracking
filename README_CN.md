@@ -2,7 +2,7 @@
 
 **用一句话选中目标。接下来，跟住同一个物体。**
 
-[English](README.md) · [在本地跑通示例，无需 API 密钥](#本地回放) · [接入自己的 RGB-D 数据](docs/quickstart_CN.md#换成自己的录制)
+[English](README.md) · [重放马克杯序列，无需 API 密钥](#本地回放) · [接入自己的 RGB-D 数据](docs/quickstart_CN.md#换成自己的录制)
 
 ## 遮挡后找回同一只杯子
 
@@ -36,7 +36,7 @@ VLM-Tracking 是从 OPVP 中独立出来的感知模块。你可以用自然语�
 
 ## 本地回放
 
-用一段 **8 帧合成序列** 检查本地跟踪。这段序列由命令生成，目标是红色物体，**与上面的马克杯仿真不同**。程序直接读取首帧掩膜，不调用云端，不需要相机或 GPU。
+直接重放首页这组 **36 帧马克杯序列**。首帧掩膜已经选好杯子，用 CPU 即可运行，不需要 API 密钥、相机或仿真器。
 
 准备 Python 3.10+。以下命令使用 Bash；Windows 用户可直接使用 [PowerShell 步骤](docs/quickstart_CN.md#windows-powershell)。
 
@@ -48,26 +48,24 @@ source .venv/bin/activate
 python -m pip install -e .
 ```
 
-把官方 [DINOv2 ViT-S/14 权重](https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth) 保存到仓库根目录，保留原文件名。首次运行时，以下示例目录和输出文件应当还不存在。
+把官方 [DINOv2 ViT-S/14 权重](https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth) 保存到仓库根目录，保留原文件名。下载 [36 帧马克杯序列](https://github.com/CZRXZ/VLM-Tracking/releases/download/v0.1.0-alpha.2/opvp-mug-rgbd-36.zip)（48.5 MiB），解压到仓库根目录下新建的 `mug/` 文件夹。[发布页](https://github.com/CZRXZ/VLM-Tracking/releases/tag/v0.1.0-alpha.2)附有压缩包校验值。
 
 ```bash
-vlm-tracking make-example example
-vlm-tracking replay example/observations.npz \
-  --initial-mask example/initial_mask.npz \
+vlm-tracking replay mug/observations.npz \
+  --initial-mask mug/initial_mask.npz \
   --weights ./dinov2_vits14_pretrain.pth --device cpu \
-  --output tracks.jsonl --overlays overlays
-python scripts/check_synthetic_identity.py tracks.jsonl
+  --output mug-tracks.jsonl --overlays mug-overlays
 ```
 
-### 先看第 4 帧和第 5 帧
+### 杯子重现后，跟踪器什么时候恢复输出？
 
-打开 `overlays/000004.png` 和 `overlays/000005.png`。第 4 帧里红色物体已经回来了，为什么还没有绿色掩膜？跟踪器在失锁后需要连续两次观察到相互吻合的候选，才会恢复位置输出。
+打开 `mug-overlays/000012.png` 和 `mug-overlays/000026.png`。在公开版 alpha.2 的 CPU 回放中，杯子在第 12–23 帧被完全遮挡，第 24 帧重新出现。连续两次身份复核通过后，跟踪器在第 26 帧用绿色掩膜标出了左上方的杯子。上方三张图保留的是原版 OPVP 的标注样式。
 
-下面节选自这段回放的 `tracks.jsonl`，只保留关键字段，三维坐标四舍五入到毫米。
+以下节选自 `mug-tracks.jsonl`，仅保留关键字段，三维坐标四舍五入到毫米：
 
 ```jsonl
-{"frame_id":4,"target":{"track_id":1,"state":"lost","reason":"identity_recovery_pending","roi_xyxy":null,"point_camera_m":null}}
-{"frame_id":5,"target":{"track_id":1,"state":"tracked","event":"reacquired","roi_xyxy":[80,58,144,114],"point_camera_m":[-0.046,-0.029,0.630]}}
+{"frame_id":12,"target":{"track_id":1,"state":"lost","roi_xyxy":null,"point_camera_m":null}}
+{"frame_id":26,"target":{"track_id":1,"state":"tracked","event":"reacquired","roi_xyxy":[218,64,395,210],"point_camera_m":[-0.101,-0.098,0.589]}}
 ```
 
 - **现在能不能用这个位置？** 先看 `state`。`lost` 时即使保留了原 ID，也没有可用的框和三维点。`reacquired` 是恢复跟踪时发生的事件。
@@ -75,14 +73,14 @@ python scripts/check_synthetic_identity.py tracks.jsonl
 
 ## 改用一句话指定目标
 
-打开[视觉模型接入指南](docs/quickstart_CN.md#接入视觉模型)，按需复制含服务商配置和密钥输入的完整命令。下面只展示回放部分：沿用合成序列，把 `--initial-mask` 换成 `--query` 和 `--allow-cloud-frame` 即可：
+打开[视觉模型接入指南](docs/quickstart_CN.md#接入视觉模型)，按需复制含服务商配置和密钥输入的完整命令。下面只展示回放部分：沿用马克杯序列，把 `--initial-mask` 换成 `--query` 和 `--allow-cloud-frame` 即可：
 
 ```bash
-vlm-tracking replay example/observations.npz \
-  --query '跟踪红色物体' --allow-cloud-frame \
+vlm-tracking replay mug/observations.npz \
+  --query '找到桌上的马克杯。' --allow-cloud-frame \
   --weights ./dinov2_vits14_pretrain.pth --device cpu
 ```
 
 这次会把首帧 RGB 候选拼图和指令发给你选择的服务商，可能产生费用。之后的跟踪不再调用 VLM。换成[自己的录制](docs/quickstart_CN.md#换成自己的录制)时，确保首帧中目标可见、桌面清晰，彩色图和深度图已对齐。
 
-[入门指南](docs/quickstart_CN.md) · [输入与输出格式](docs/data-format.md) · [身份复核机制](docs/identity-policy.md) · [Apache-2.0](LICENSE) · [场景素材署名](THIRD_PARTY_NOTICES.md#simulation-images)
+[入门指南](docs/quickstart_CN.md) · [8 帧自检](docs/quickstart_CN.md#八帧自检) · [输入与输出格式](docs/data-format.md) · [身份复核机制](docs/identity-policy.md) · [Apache-2.0](LICENSE) · [场景素材署名](THIRD_PARTY_NOTICES.md#simulation-images)

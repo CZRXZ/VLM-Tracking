@@ -28,6 +28,34 @@ py -3.12 -m venv .venv
 
 下载 [DINOv2 ViT-S/14 权重](https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth)，保留文件名，放在与 `pyproject.toml` 同一目录。命令会核对权重的 SHA-256。
 
+下载 [36 帧 MuJoCo 马克杯序列](https://github.com/CZRXZ/VLM-Tracking/releases/download/v0.1.0-alpha.2/opvp-mug-rgbd-36.zip)（48.5 MiB），解压到 `mug/`。确认目录下有 `observations.npz` 和 `initial_mask.npz`。重跑时请换用新的输出路径。
+
+```powershell
+.\.venv\Scripts\vlm-tracking.exe replay mug/observations.npz `
+  --initial-mask mug/initial_mask.npz `
+  --weights ./dinov2_vits14_pretrain.pth --device cpu `
+  --output mug-tracks.jsonl --overlays mug-overlays
+```
+
+查看 `mug-tracks.jsonl` 与 `mug-overlays/000026.png`。给定首帧掩膜后，跟踪器直接在本地启动，无需重发云端请求。我们用公开版 alpha.2 对这帧重新分割，得到五个候选，其中 3 号掩膜与存档逐像素一致。原版 OPVP 实验与本次回放使用相同的输入，叠图样式与确认时刻可以不同。压缩包内含场景署名和许可，ZIP 的 SHA-256 为 `b298ab626090d8d6e1d13853bf40d4f55699b4a76b36c9e4f3fe8bbc813b4179`。
+
+## 八帧自检
+
+如果只想测试安装是否正常，可以不下载马克杯数据，改用命令生成一段红色物体的合成序列。它沿用相同权重，但不是马克杯实验的片段。
+
+**Bash**
+
+```bash
+vlm-tracking make-example example
+vlm-tracking replay example/observations.npz \
+  --initial-mask example/initial_mask.npz \
+  --weights ./dinov2_vits14_pretrain.pth --device cpu \
+  --output tracks.jsonl --overlays overlays
+python scripts/check_synthetic_identity.py tracks.jsonl
+```
+
+**Windows PowerShell**
+
 ```powershell
 .\.venv\Scripts\vlm-tracking.exe make-example example
 .\.venv\Scripts\vlm-tracking.exe replay example/observations.npz `
@@ -49,7 +77,7 @@ PASS: eight synthetic frames, no false confirmation, same-ID recovery
 
 ## 接入视觉模型
 
-先生成上面的 `example/`。选择支持 Chat Completions 图像输入的服务，替换下方的 HTTPS 基址（以 `/v1` 结尾）和模型名。使用通义千问时，请核对[账号所在区域的接口和视觉模型](https://help.aliyun.com/zh/model-studio/qwen-vl-compatible-with-openai)。
+先解压上面的马克杯序列。选择支持 Chat Completions 图像输入的服务，替换下方的 HTTPS 基址（以 `/v1` 结尾）和模型名。使用通义千问时，请核对[账号所在区域的接口和视觉模型](https://help.aliyun.com/zh/model-studio/qwen-vl-compatible-with-openai)。
 
 **发送前检查整张首帧。** 服务商会看到编号全景和候选特写，包括目标之外的背景。请只使用允许上传的素材，按服务商规则计费。不要把密钥写进命令行参数或提交到仓库。下面的示例在运行时读取密钥，执行完后不保留新输入的密钥环境变量。
 
@@ -61,8 +89,8 @@ PASS: eight synthetic frames, no false confirmation, same-ID recovery
   export VLM_TRACKING_MODEL='YOUR-VISION-MODEL'
   read -rsp 'VLM API key: ' VLM_TRACKING_API_KEY; echo
   export VLM_TRACKING_API_KEY
-  vlm-tracking replay example/observations.npz \
-    --query '跟踪红色物体' --allow-cloud-frame \
+  vlm-tracking replay mug/observations.npz \
+    --query '找到桌上的马克杯。' --allow-cloud-frame \
     --weights ./dinov2_vits14_pretrain.pth --device cpu
 )
 ```
@@ -76,8 +104,8 @@ try {
   $env:VLM_TRACKING_BASE_URL = 'https://YOUR-PROVIDER/compatible-mode/v1'
   $env:VLM_TRACKING_MODEL = 'YOUR-VISION-MODEL'
   $env:VLM_TRACKING_API_KEY = [System.Net.NetworkCredential]::new('', $key).Password
-  .\.venv\Scripts\vlm-tracking.exe replay example/observations.npz `
-    --query '跟踪红色物体' --allow-cloud-frame `
+  .\.venv\Scripts\vlm-tracking.exe replay mug/observations.npz `
+    --query '找到桌上的马克杯。' --allow-cloud-frame `
     --weights ./dinov2_vits14_pretrain.pth --device cpu
 } finally {
   $env:VLM_TRACKING_API_KEY = $oldKey

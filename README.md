@@ -2,7 +2,7 @@
 
 **Describe it once. Track the same object as it moves.**
 
-[中文说明](README_CN.md) · [Run the local example without an API key](#replay-rgb-d-locally) · [Use your own RGB-D recording](docs/quickstart.md#use-your-own-recording)
+[中文说明](README_CN.md) · [Replay the mug without an API key](#replay-rgb-d-locally) · [Use your own RGB-D recording](docs/quickstart.md#use-your-own-recording)
 
 ## The same mug after occlusion
 
@@ -36,7 +36,7 @@ This is the candidate sheet from the same experiment. The overview preserves the
 
 ## Replay RGB-D locally
 
-The CLI generates an **eight-frame synthetic sequence** with a red target. This is a separate example from the MuJoCo mug experiment above. It starts from a supplied mask and runs on a CPU without a camera or an API key.
+Replay the **same 36 RGB-D observations** shown above. The supplied mask selects the mug in frame 0. You need a CPU, the recording and the DINOv2 weights. No API key, camera or simulator is required.
 
 Use Python 3.10 or later. The commands below are for Bash. [Windows PowerShell instructions](docs/quickstart.md#windows-powershell) are also available.
 
@@ -48,26 +48,24 @@ source .venv/bin/activate
 python -m pip install -e .
 ```
 
-Save the official [DINOv2 ViT-S/14 checkpoint](https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth) in the repository root under its original filename. Use fresh paths for the example directory and outputs.
+Save the official [DINOv2 ViT-S/14 checkpoint](https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth) in the repository root under its original filename. Extract the [36-frame mug sequence](https://github.com/CZRXZ/VLM-Tracking/releases/download/v0.1.0-alpha.2/opvp-mug-rgbd-36.zip) (48.5 MiB) into a new `mug/` directory in the repository root. The [release notes](https://github.com/CZRXZ/VLM-Tracking/releases/tag/v0.1.0-alpha.2) include the ZIP checksum.
 
 ```bash
-vlm-tracking make-example example
-vlm-tracking replay example/observations.npz \
-  --initial-mask example/initial_mask.npz \
+vlm-tracking replay mug/observations.npz \
+  --initial-mask mug/initial_mask.npz \
   --weights ./dinov2_vits14_pretrain.pth --device cpu \
-  --output tracks.jsonl --overlays overlays
-python scripts/check_synthetic_identity.py tracks.jsonl
+  --output mug-tracks.jsonl --overlays mug-overlays
 ```
 
-### Compare frames 4 and 5
+### What happens when the mug comes back?
 
-Open `overlays/000004.png` and `overlays/000005.png`. The red object is back in frame 4, so why is there no green mask yet? After losing a target, the tracker waits for two consecutive observations that agree before it reports a position again.
+Open `mug-overlays/000012.png` and `mug-overlays/000026.png`. In our alpha.2 CPU replay, the mug was hidden in frames 12–23. It reappeared in frame 24. The tracker waited for two consecutive identity checks to agree, then highlighted the mug in green in frame 26. The images above use the original OPVP renderer.
 
-Here are selected fields from this example’s `tracks.jsonl`, with 3D coordinates rounded to the nearest millimeter.
+Selected fields from `mug-tracks.jsonl`, with 3D coordinates rounded to the nearest millimeter:
 
 ```jsonl
-{"frame_id":4,"target":{"track_id":1,"state":"lost","reason":"identity_recovery_pending","roi_xyxy":null,"point_camera_m":null}}
-{"frame_id":5,"target":{"track_id":1,"state":"tracked","event":"reacquired","roi_xyxy":[80,58,144,114],"point_camera_m":[-0.046,-0.029,0.630]}}
+{"frame_id":12,"target":{"track_id":1,"state":"lost","roi_xyxy":null,"point_camera_m":null}}
+{"frame_id":26,"target":{"track_id":1,"state":"tracked","event":"reacquired","roi_xyxy":[218,64,395,210],"point_camera_m":[-0.101,-0.098,0.589]}}
 ```
 
 - **Can I use this position?** Check `state` first. A `lost` track retains its ID but has no confirmed box or 3D point. The `reacquired` event marks the transition back to tracking.
@@ -75,14 +73,14 @@ Here are selected fields from this example’s `tracks.jsonl`, with 3D coordinat
 
 ## Select the target by description
 
-The [provider guide](docs/quickstart.md#connect-a-vision-model) includes complete commands with a secure key prompt. Here is the replay step alone, using the same example. Replace `--initial-mask` with `--query` and `--allow-cloud-frame`:
+The [provider guide](docs/quickstart.md#connect-a-vision-model) includes complete commands with a secure key prompt. Here is the replay step alone, using the same mug recording. Replace `--initial-mask` with `--query` and `--allow-cloud-frame`:
 
 ```bash
-vlm-tracking replay example/observations.npz \
-  --query 'Track the red object' --allow-cloud-frame \
+vlm-tracking replay mug/observations.npz \
+  --query 'Find the mug on the table.' --allow-cloud-frame \
   --weights ./dinov2_vits14_pretrain.pth --device cpu
 ```
 
 This sends the initial RGB candidate sheet and your query to your chosen provider, which may charge for the request. Tracking makes no further VLM calls. For [your own recording](docs/quickstart.md#use-your-own-recording), start with a visible target, a clear tabletop, and aligned RGB and depth.
 
-[Quick start](docs/quickstart.md) · [Input and output](docs/data-format.md) · [Identity checks](docs/identity-policy.md) · [Apache-2.0](LICENSE) · [Scene credits](THIRD_PARTY_NOTICES.md#simulation-images)
+[Quick start](docs/quickstart.md) · [Eight-frame check](docs/quickstart.md#eight-frame-check) · [Input and output](docs/data-format.md) · [Identity checks](docs/identity-policy.md) · [Apache-2.0](LICENSE) · [Scene credits](THIRD_PARTY_NOTICES.md#simulation-images)
